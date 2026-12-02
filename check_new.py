@@ -46,12 +46,26 @@ import criteria  # noqa: E402  (the six rules, shared by every source)
 SKIPPED_FILE = os.path.join(BASE_DIR, "skipped.json")
 
 
+class MaskedSet(set):
+    """Links as stored in the public state files, with region names masked (criteria.mask).
+    A real link is masked before the lookup, otherwise a link that names such a region never
+    matches its stored copy and the vacancy is sent again as new on every run."""
+    def __init__(self, urls=()):
+        super().__init__(criteria.mask(u) for u in urls)
+
+    def __contains__(self, url):
+        return super().__contains__(criteria.mask(url))
+
+    def add(self, url):
+        super().add(criteria.mask(url))
+
+
 def _load_skipped() -> set:
     try:
         with open(SKIPPED_FILE, "r", encoding="utf-8") as f:
-            return set(json.load(f))
+            return MaskedSet(json.load(f))
     except (OSError, ValueError):
-        return set()
+        return MaskedSet()
 
 
 def skip(url: str) -> None:
@@ -84,7 +98,7 @@ def fetch_html(url: str) -> str:
 
 def get_existing_urls() -> set:
     if not os.path.exists(MD_FILE):
-        return set()
+        return MaskedSet()
     with open(MD_FILE, "r", encoding="utf-8") as f:
         content = f.read()
     urls = set(re.findall(r'\((https?://\S+?)\)(?=\s|$)', content))
@@ -96,7 +110,7 @@ def get_existing_urls() -> set:
                 urls |= set(json.load(f).keys())
         except ValueError:
             pass
-    return urls | _load_skipped()
+    return MaskedSet(urls | _load_skipped())
 
 
 def is_relevant(title: str) -> bool:

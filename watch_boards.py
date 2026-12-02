@@ -35,7 +35,7 @@ NAMES = {"UIUXJobsBoard": "UIUX Jobs Board", "EURemoteJobs": "EU Remote Jobs", "
 cn.STATE_FILE = os.path.join(ROOT, "source_state.json")
 cn.SKIPPED_FILE = os.path.join(ROOT, "skipped.json")
 _seen = {}
-cn.get_existing_urls = lambda: set(_seen) | cn._load_skipped()
+cn.get_existing_urls = lambda: cn.MaskedSet(set(_seen) | cn._load_skipped())
 
 
 def send(text):
